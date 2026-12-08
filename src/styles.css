@@ -36,27 +36,27 @@
 :root {
   color-scheme: dark;
   --radius: 0.875rem;
-  --background: oklch(0.145 0.004 286);   /* #0B0B0D */
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.205 0.003 286);         /* #171719 */
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.205 0.003 286);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.77 0.135 88);        /* #D4AF37 */
-  --primary-foreground: oklch(0.16 0.01 80);
-  --gold-soft: oklch(0.77 0.135 88 / 12%);
-  --secondary: oklch(0.25 0.004 286);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.25 0.004 286);
-  --muted-foreground: oklch(0.72 0.01 286);
-  --accent: oklch(0.27 0.01 90);
-  --accent-foreground: oklch(0.98 0 0);
+  --background: oklch(0.1297 0.005 285.67);   /* #070709 pure pitch black */
+  --foreground: oklch(0.9791 0 0);            /* #F8F8F8 crisp white */
+  --card: oklch(0.1881 0.006 285.81);         /* #131316 dark obsidian */
+  --card-foreground: oklch(0.9791 0 0);
+  --popover: oklch(0.1881 0.006 285.81);
+  --popover-foreground: oklch(0.9791 0 0);
+  --primary: oklch(0.7473 0.0638 75.44);      /* #C5A880 champagne bronze */
+  --primary-foreground: oklch(0.1297 0.005 285.67); /* #070709 deep black */
+  --gold-soft: oklch(0.7473 0.0638 75.44 / 12%);
+  --secondary: oklch(0.2195 0.0077 285.74);   /* #1A1A1E */
+  --secondary-foreground: oklch(0.9791 0 0);
+  --muted: oklch(0.2195 0.0077 285.74);
+  --muted-foreground: oklch(0.6902 0.0093 84.58); /* #9E9B95 warm gray */
+  --accent: oklch(0.24 0.012 75);
+  --accent-foreground: oklch(0.9791 0 0);
   --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.3 0.006 286);
-  --input: oklch(0.32 0.006 286);
-  --ring: oklch(0.77 0.135 88);
-  --shadow-gold: 0 18px 40px -20px oklch(0.77 0.135 88 / 45%);
+  --destructive-foreground: oklch(0.9791 0 0);
+  --border: oklch(0.2617 0.0047 67.62);       /* #262422 ultra-subtle warm */
+  --input: oklch(0.29 0.006 67.6);
+  --ring: oklch(0.7473 0.0638 75.44);
+  --shadow-gold: 0 18px 40px -20px oklch(0.7473 0.0638 75.44 / 40%);
 }
 
 @layer base {
@@ -73,7 +73,7 @@
 
 @utility shadow-gold { box-shadow: var(--shadow-gold); }
 @utility hero-glow {
-  background: radial-gradient(60% 50% at 50% 0%, oklch(0.77 0.135 88 / 14%), transparent 70%);
+  background: radial-gradient(60% 50% at 50% 0%, oklch(0.7473 0.0638 75.44 / 12%), transparent 70%);
 }
 @utility btn-gold {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
