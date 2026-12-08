@@ -1,23 +1,50 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Navbar } from "@/components/miad/Navbar";
+import { Hero } from "@/components/miad/Hero";
+import { Categories } from "@/components/miad/Categories";
+import { Trainers } from "@/components/miad/Trainers";
+import { BookingDialog } from "@/components/miad/BookingDialog";
+import { HowItWorks } from "@/components/miad/HowItWorks";
+import { Footer } from "@/components/miad/Footer";
+import { matchesQuery, trainers, type CategoryId, type Trainer } from "@/components/miad/data";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const title = "ميعاد — احجز جلستك التدريبية بسهولة";
+const description = "منصة ميعاد لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تأكيد فوري عبر واتساب.";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<CategoryId | null>(null);
+  const [booking, setBooking] = useState<Trainer | null>(null);
+  const list = useMemo(
+    () => trainers.filter((t) => (!category || t.category === category) && matchesQuery(t, query)),
+    [query, category],
+  );
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <Navbar />
+      <main>
+        <Hero onSearch={setQuery} />
+        <Categories active={category} onSelect={setCategory} />
+        <Trainers list={list} query={query} category={category} onBook={setBooking} onReset={() => { setQuery(""); setCategory(null); }} />
+        <HowItWorks />
+      </main>
+      <Footer />
+      <BookingDialog trainer={booking} onClose={() => setBooking(null)} />
     </div>
   );
 }
