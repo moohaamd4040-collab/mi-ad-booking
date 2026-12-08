@@ -27,6 +27,7 @@ function BookingForm({ trainer, onClose }: { trainer: Trainer; onClose: () => vo
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +53,6 @@ function BookingForm({ trainer, onClose }: { trainer: Trainer; onClose: () => vo
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
   return (
     <form onSubmit={submit} noValidate>
       <Dialog.Title className="text-xl font-extrabold">حجز موعد مع {trainer.name}</Dialog.Title>
