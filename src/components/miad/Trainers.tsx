@@ -1,6 +1,6 @@
 import { MapPin, Star, SearchX } from "lucide-react";
 import { categories, type CategoryId, type Trainer } from "./data";
-import { SectionTitle } from "./Categories";
+import { SectionTitle } from "./Section";
 
 type Props = { list: Trainer[]; query: string; category: CategoryId | null; onBook: (t: Trainer) => void; onReset: () => void };
 

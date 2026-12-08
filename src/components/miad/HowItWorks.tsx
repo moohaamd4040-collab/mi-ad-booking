@@ -1,5 +1,5 @@
 import { CalendarCheck, ShieldCheck, MessageCircle } from "lucide-react";
-import { SectionTitle } from "./Categories";
+import { SectionTitle } from "./Section";
 
 const steps = [
   { icon: CalendarCheck, title: "اختر المدرب والموعد المناسب", text: "تصفّح الملفات والتقييمات واختر الوقت الذي يناسبك." },
@@ -11,7 +11,7 @@ export function HowItWorks() {
   return (
     <section id="how" className="px-4 py-16">
       <div className="mx-auto max-w-5xl">
-        <SectionTitle eyebrow="كيف يعمل ميعاد" title="ثلاث خطوات لحجزك" />
+        <SectionTitle eyebrow="كيف يعمل مَوْعِدي" title="ثلاث خطوات لحجزك" />
         <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
           <div aria-hidden className="absolute right-7 top-7 bottom-7 w-px bg-primary/30 md:inset-x-[16%] md:bottom-auto md:right-[16%] md:h-px md:w-auto" />
           {steps.map((s, i) => (

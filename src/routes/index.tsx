@@ -7,10 +7,12 @@ import { Trainers } from "@/components/miad/Trainers";
 import { BookingDialog } from "@/components/miad/BookingDialog";
 import { HowItWorks } from "@/components/miad/HowItWorks";
 import { Footer } from "@/components/miad/Footer";
-import { matchesQuery, trainers, type CategoryId, type Trainer } from "@/components/miad/data";
+import { trainers, type Trainer } from "@/components/miad/data";
+import { Discovery } from "@/components/miad/Discovery";
+import { applyFilters, emptyFilters, type Filters } from "@/lib/booking";
 
-const title = "ميعاد — احجز جلستك التدريبية بسهولة";
-const description = "منصة ميعاد لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تأكيد فوري عبر واتساب.";
+const title = "مَوْعِدي | MAWIDI — موعدك المناسب مع الشخص المناسب";
+const description = "منصة مَوْعِدي لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تأكيد فوري عبر واتساب.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,20 +29,21 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<CategoryId | null>(null);
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const update = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }));
   const [booking, setBooking] = useState<Trainer | null>(null);
   const list = useMemo(
-    () => trainers.filter((t) => (!category || t.category === category) && matchesQuery(t, query)),
-    [query, category],
+    () => applyFilters(trainers, filters),
+    [filters],
   );
   return (
     <div className="min-h-screen">
-      <Navbar />
+      <Navbar onTrainerLogin={() => undefined} />
       <main>
-        <Hero onSearch={setQuery} />
-        <Categories active={category} onSelect={setCategory} />
-        <Trainers list={list} query={query} category={category} onBook={setBooking} onReset={() => { setQuery(""); setCategory(null); }} />
+        <Hero filters={filters} onChange={update} />
+        <Discovery onPick={setFilters} />
+        <Categories active={filters.category} onSelect={(c) => update({ category: c })} />
+        <Trainers list={list} query={filters.query} category={filters.category} onBook={setBooking} onReset={() => setFilters(emptyFilters)} />
         <HowItWorks />
       </main>
       <Footer />
