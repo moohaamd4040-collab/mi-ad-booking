@@ -81,9 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ميعاد" },
+      { title: "مَوْعِدي | MAWIDI" },
       { name: "description", content: "منصة ميعاد لحجز الجلسات التدريبية" },
-      { property: "og:title", content: "ميعاد" },
+      { property: "og:title", content: "مَوْعِدي | MAWIDI" },
       { property: "og:description", content: "منصة ميعاد لحجز الجلسات التدريبية" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
