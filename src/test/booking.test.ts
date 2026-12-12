@@ -18,4 +18,10 @@ describe("filters", () => {
   it("online-only excludes nobody offering online", () => {
     expect(applyFilters(trainers, { ...emptyFilters, mode: "online" })).toHaveLength(4);
   });
+  it("verified demo filter excludes the trainer without a demo badge", () => {
+    expect(applyFilters(trainers, { ...emptyFilters, verifiedOnly: true }).map((t) => t.id)).toEqual(["ahmed", "sara", "noura"]);
+  });
+  it("soonest sorting puts today before tomorrow and later appointments", () => {
+    expect(applyFilters(trainers, { ...emptyFilters, soonest: true }).map((t) => t.nextDay)).toEqual([0, 0, 1, 2]);
+  });
 });

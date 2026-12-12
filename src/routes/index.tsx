@@ -4,15 +4,18 @@ import { Navbar } from "@/components/miad/Navbar";
 import { Hero } from "@/components/miad/Hero";
 import { Categories } from "@/components/miad/Categories";
 import { Trainers } from "@/components/miad/Trainers";
-import { BookingDialog } from "@/components/miad/BookingDialog";
+import { BookingDialog, type BookingRequest } from "@/components/miad/BookingDialog";
 import { HowItWorks } from "@/components/miad/HowItWorks";
-import { Footer } from "@/components/miad/Footer";
-import { trainers, type Trainer } from "@/components/miad/data";
+import { Footer, type LegalPage } from "@/components/miad/Footer";
+import { pastBooking, trainers, type Trainer } from "@/components/miad/data";
 import { Discovery } from "@/components/miad/Discovery";
+import { Rebooking } from "@/components/miad/Rebooking";
+import { Trust } from "@/components/miad/Trust";
+import { InfoDialog, type InfoPage } from "@/components/miad/InfoDialogs";
 import { applyFilters, emptyFilters, type Filters } from "@/lib/booking";
 
 const title = "مَوْعِدي | MAWIDI — موعدك المناسب مع الشخص المناسب";
-const description = "منصة مَوْعِدي لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تأكيد فوري عبر واتساب.";
+const description = "منصة مَوْعِدي لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تجربة حجز تجريبية واضحة.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,24 +33,29 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const update = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }));
-  const [booking, setBooking] = useState<Trainer | null>(null);
-  const list = useMemo(
-    () => applyFilters(trainers, filters),
-    [filters],
-  );
+  const [booking, setBooking] = useState<BookingRequest | null>(null);
+  const [info, setInfo] = useState<InfoPage | null>(null);
+  const update = (patch: Partial<Filters>) => setFilters((current) => ({ ...current, ...patch }));
+  const list = useMemo(() => applyFilters(trainers, filters), [filters]);
+  const openBooking = (trainer: Trainer, quickSlot = false) => setBooking(quickSlot ? { trainer, quickSlot: true } : { trainer });
+  const rebook = (trainer: Trainer) => setBooking({ trainer, service: pastBooking.service });
+  const openLegal = (page: LegalPage) => setInfo(page);
+
   return (
-    <div className="min-h-screen">
-      <Navbar onTrainerLogin={() => undefined} />
+    <div className="min-h-screen overflow-x-clip">
+      <Navbar onTrainerLogin={() => setInfo("login")} />
       <main>
         <Hero filters={filters} onChange={update} />
         <Discovery onPick={setFilters} />
-        <Categories active={filters.category} onSelect={(c) => update({ category: c })} />
-        <Trainers list={list} query={filters.query} category={filters.category} onBook={setBooking} onReset={() => setFilters(emptyFilters)} />
+        <Categories active={filters.category} onSelect={(category) => update({ category })} />
+        <Trainers list={list} filters={filters} onChange={update} onBook={openBooking} onReset={() => setFilters(emptyFilters)} />
+        <Rebooking onRebook={rebook} />
         <HowItWorks />
+        <Trust />
       </main>
-      <Footer />
-      <BookingDialog trainer={booking} onClose={() => setBooking(null)} />
+      <Footer onLegal={openLegal} />
+      <BookingDialog request={booking} onClose={() => setBooking(null)} />
+      <InfoDialog page={info} onClose={() => setInfo(null)} />
     </div>
   );
 }

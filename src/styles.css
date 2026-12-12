@@ -74,6 +74,10 @@
     -webkit-font-smoothing: antialiased;
   }
   section[id] { scroll-margin-top: 5rem; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
 }
 
 @utility shadow-gold { box-shadow: var(--shadow-gold); }

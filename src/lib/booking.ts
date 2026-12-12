@@ -16,12 +16,13 @@ export type Filters = {
   maxPrice: number | null;
   minRating: number | null;
   soonest: boolean;
+  verifiedOnly: boolean;
 };
 
-export const emptyFilters: Filters = { query: "", city: "", category: null, mode: null, maxPrice: null, minRating: null, soonest: false };
+export const emptyFilters: Filters = { query: "", city: "", category: null, mode: null, maxPrice: null, minRating: null, soonest: false, verifiedOnly: false };
 
 export function isFiltered(f: Filters) {
-  return Boolean(f.query.trim() || f.city || f.category || f.mode || f.maxPrice || f.minRating || f.soonest);
+  return Boolean(f.query.trim() || f.city || f.category || f.mode || f.maxPrice || f.minRating || f.soonest || f.verifiedOnly);
 }
 
 export function applyFilters(list: Trainer[], f: Filters) {
@@ -32,7 +33,8 @@ export function applyFilters(list: Trainer[], f: Filters) {
     (!f.category || t.category === f.category) &&
     (!f.mode || t.modes.includes(f.mode)) &&
     (!f.maxPrice || t.price <= f.maxPrice) &&
-    (!f.minRating || t.rating >= f.minRating),
+    (!f.minRating || t.rating >= f.minRating) &&
+    (!f.verifiedOnly || t.verifiedDemo),
   );
   return f.soonest ? out.toSorted((a, b) => a.nextDay - b.nextDay) : out;
 }

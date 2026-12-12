@@ -5,9 +5,16 @@ import type { Filters } from "@/lib/booking";
 
 type Props = { filters: Filters; onChange: (p: Partial<Filters>) => void };
 
+function go() {
+  document.getElementById("trainers")?.scrollIntoView({ behavior: "smooth" });
+}
+
+function submit(e: FormEvent) {
+  e.preventDefault();
+  go();
+}
+
 export function Hero({ filters, onChange }: Props) {
-  const go = () => document.getElementById("trainers")?.scrollIntoView({ behavior: "smooth" });
-  const submit = (e: FormEvent) => { e.preventDefault(); go(); };
   return (
     <section id="home" className="hero-glow relative px-4 pb-14 pt-12 md:pb-20 md:pt-20">
       <div className="mx-auto max-w-4xl text-center">

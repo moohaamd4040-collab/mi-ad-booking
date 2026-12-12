@@ -10,7 +10,7 @@ const items: Item[] = [
   { icon: Star, title: "المدربون الأعلى تقييماً", note: "تقييم 4.8 فأعلى", set: { minRating: 4.8 }, count: trainers.filter((t) => t.rating >= 4.8).length },
   { icon: Video, title: "جلسات عن بُعد", note: "من أي مكان", set: { mode: "online" }, count: trainers.filter((t) => t.modes.includes("online")).length },
   { icon: MapPinned, title: "جلسات حضورية", note: "في مدينتك", set: { mode: "in-person" }, count: trainers.filter((t) => t.modes.includes("in-person")).length },
-  { icon: BadgeCheck, title: "المدربون الموثقون", note: "شارة تجريبية", set: { query: "" }, count: trainers.filter((t) => t.verifiedDemo).length },
+  { icon: BadgeCheck, title: "المدربون الموثقون", note: "شارة تجريبية", set: { verifiedOnly: true }, count: trainers.filter((t) => t.verifiedDemo).length },
 ];
 
 export function Discovery({ onPick }: { onPick: (f: Filters) => void }) {
