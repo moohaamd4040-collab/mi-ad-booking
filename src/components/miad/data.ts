@@ -2,9 +2,10 @@ import ahmed from "@/assets/trainer-ahmed.jpg";
 import sara from "@/assets/trainer-sara.jpg";
 import khalid from "@/assets/trainer-khalid.jpg";
 import noura from "@/assets/trainer-noura.jpg";
+import type { BookingSessionMode } from "@/lib/booking-contracts";
 
 export type CategoryId = "sports" | "management" | "self" | "tech" | "languages";
-export type SessionMode = "in-person" | "online";
+export type SessionMode = BookingSessionMode;
 
 export const categories: { id: CategoryId; title: string; desc: string }[] = [
   { id: "sports", title: "التدريب الرياضي", desc: "لياقة، تخسيس، وبرامج أداء فردية وجماعية." },

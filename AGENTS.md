@@ -29,6 +29,10 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Architecture
+
+- Keep booking contracts, validation, and repository implementations in framework-independent `src/lib` modules; UI code depends on repository result contracts rather than mock storage. This lets the phase 0 mock be replaced by an atomic database adapter without rewriting the dialog.
+
 ## Linting
 
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.

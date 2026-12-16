@@ -1,11 +1,13 @@
 import type { CategoryId, SessionMode, Trainer } from "@/components/miad/data";
+import { calculateBookingMoney, DEPOSIT_BASIS_POINTS, HALALAS_PER_SAR, sarToHalalas } from "./booking-money";
 
 /** نسبة العربون من سعر الجلسة (200 ر.س ← 50 ر.س) */
-export const DEPOSIT_RATE = 0.25;
+export const DEPOSIT_RATE = DEPOSIT_BASIS_POINTS / 10_000;
 
+/** Existing UI display helper; the future server remains the price authority. */
 export function depositBreakdown(price: number) {
-  const deposit = Math.round(price * DEPOSIT_RATE);
-  return { price, deposit, remaining: price - deposit };
+  const money = calculateBookingMoney(sarToHalalas(price));
+  return { price, deposit: money.depositHalalas / HALALAS_PER_SAR, remaining: money.remainingHalalas / HALALAS_PER_SAR };
 }
 
 export type Filters = {
