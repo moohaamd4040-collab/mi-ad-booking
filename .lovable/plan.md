@@ -1,93 +1,158 @@
-# MAWIDI: first production booking milestone
+# خطة ربط مَوْعِدي بمشروع Supabase Free خارجي — تخطيط فقط
 
-## Recommended scope
+## الهدف والنطاق
 
-Build the smallest reliable production core: **persist one real booking, prevent two customers taking the same slot, and show success only after the database commits**. Keep the existing Arabic RTL design, search, filters, and three-step dialog. Do not add payments, authentication, trainer administration, cancellations, WhatsApp, Google Calendar, or other external integrations in this milestone.
+إعداد أول مسار حجز محفوظ فعلياً في **قاعدة تجريبية خارجية**، مع منع الحجز المزدوج ذرياً، وإظهار `confirmed` فقط بعد نجاح معاملة قاعدة البيانات. يبقى Lovable Cloud معطلاً، ولا توجد مدفوعات أو مصادقة أو إشعارات أو نشر في هذا المilestone. تُستخدم بيانات مدربين وعملاء اختبارية واضحة، ولا تُجمع بيانات شخصية حقيقية قبل اعتماد الخصوصية والاحتفاظ بالبيانات.
 
-**Booking policy requiring approval:** without payment integration, the recommended behavior is a real `confirmed` booking with **no online payment collected** and clear pay-later wording. Price/deposit/remaining values remain server-calculated snapshots; the UI must not imply the deposit was paid. If confirmation without deposit is not acceptable, stop after backend testing and keep the public dialog in demo mode rather than creating unpaid, expiring reservations without an expiry system.
+وفق وثائق Lovable، ربط مشروع Supabase خارجي متاح على جميع خطط Lovable؛ للمشروع الخارجي فوترته وحدوده المستقلة. لا تتضمن الخطة ترقية Lovable أو Supabase، وتُراجع حدود Free وسياسة الخمول الحالية من لوحة Supabase قبل الاعتماد التشغيلي. لا يوجد اختيار أو ربط مزود دفع.
 
-## Repository-grounded findings
+## ما تؤكد في المستودع الحالي
 
-- `src/components/miad/data.ts` contains four fictional trainers, hard-coded services, prices, availability, and a fictional previous booking.
-- `src/components/miad/BookingDialog.tsx` currently sets local `done=true` after browser validation. Its dates and Arabic time labels are generated locally, and `depositBreakdown()` runs in the browser.
-- `src/lib/booking.ts` owns the 25% deposit calculation and frontend filtering. Existing tests verify 200 SAR → 50 SAR deposit → 150 SAR remaining, plus filtering and sorting.
-- `src/routes/index.tsx` renders directly from the local trainer array; there is no server query or mutation.
-- `src/test/booking.test.ts` and `src/test/app-routing.test.tsx` are lightweight Vitest tests; there are no database or concurrency tests.
-- No `src/integrations/supabase` files or backend connection exist. The project uses TanStack Start server functions on the Worker runtime; `src/start.ts` already provides server-function CSRF protection.
+- المشروع TanStack Start/React 19، ويعمل منطق الخادم المستقبلي عبر `createServerFn` في بيئة Worker؛ لا حاجة إلى Supabase Edge Functions للحجز الداخلي.
+- لا توجد حالياً `src/integrations` أو `supabase` أو `drizzle`، ولا أي مرجع فعلي إلى Supabase أو `createServerFn`.
+- `src/components/miad/BookingDialog.tsx` يعرض نجاحاً تجريبياً محلياً، ويختار تاريخاً ونص وقت عربياً بدلاً من معرّف موعد محفوظ.
+- `src/components/miad/data.ts` يحتوي المدربين والأسعار والتقييمات والمواعيد والحجز السابق التجريبية؛ و`src/routes/index.tsx` يقرأها مباشرة دون loader أو استعلام خادم.
+- عقود المرحلة 0 والتحقق والحسابات موجودة في `src/lib/booking-contracts.ts` و`booking-validation.ts` و`booking-money.ts` و`riyadh-time.ts`، والمستودع الحالي `MockBookingRepository` غير دائم.
+- `src/start.ts` يحتوي CSRF لدوال الخادم، ولا يحتوي middleware لمصادقة Supabase؛ لا حاجة لإضافة bearer middleware ما دام الحجز العام بلا تسجيل دخول.
+- اختبارات الوحدات والتعارض المنطقي موجودة في `src/test/booking-phase-0.test.ts`، لكنها لا تثبت قفل PostgreSQL أو RLS أو الاستمرار بعد إعادة التشغيل.
 
-## Provisioning, decisions, approvals, and cost
+## المعمارية المقترحة بعد موافقة منفصلة
 
-1. **Lovable Cloud is required** for PostgreSQL, generated clients/types, and migrations. Enable it only after approval, then use an isolated draft for implementation and testing. No separate Supabase account is needed.
-2. Cloud automatically provides its managed URL and publishable/secret credentials. Public catalog reads and narrowly scoped RPC calls should use the **publishable server client**, not the admin client. No payment or messaging secrets are needed. Do not hand-write generated integration files.
-3. Lovable Cloud has usage-based pricing with some free monthly usage. Exact cost cannot be determined from this repository; database usage and any instance upgrade require review before launch. No payment-provider fees apply because payments remain disabled.
-4. Before accepting real customer data, approve the privacy notice and retention period for customer name/phone. Replace fictional trainer profiles with owner-approved real trainers, services, prices, and slot inventory; fictional profiles must never accept real bookings.
-5. **No payment provider selection yet.** Tap, Stripe, Paddle, webhooks, refund credentials, and payment states are explicitly deferred until booking correctness is proven. Publishing and production rollout remain separate approvals.
+```text
+الواجهة → createServerFn عام ومدقق → Supabase RPC/PostgREST بمفتاح publishable
+                                      ↓
+                         معاملة create_booking وقواعد RLS
+```
 
-## Minimal data model
+لا يتصل المتصفح بجداول الحجوزات أو العملاء، ولا يستخدم التطبيق مفتاح service role. دوال الخادم العامة ليست سرّية بمجرد كونها server functions؛ الحد الأمني هو Zod + صلاحيات SQL + RLS + التحقق داخل RPC. تبقى استجابة الخادم DTO بسيطاً بلا كائنات SDK أو أخطاء قاعدة خام.
 
-All schema changes go through the platform migration tool, with grants in the same migration and generated types refreshed afterward.
+## الحزم ومتغيرات البيئة — أسماء فقط
 
-- **`trainers`**: UUID primary key, unique slug, Arabic display name, category, city, optional portrait URL, `active`, timestamps. Do not migrate demo ratings or verification as real claims.
-- **`services`**: UUID, `trainer_id` FK, Arabic name, `duration_minutes > 0`, `price_halalas` integer, `active`. Integer minor units avoid floating-point money errors.
-- **`booking_slots`**: UUID, `service_id` FK, `starts_at`/`ends_at` as `timestamptz`, session mode (`in_person`/`online`), and `ends_at > starts_at`. Unique `(service_id, starts_at)` prevents duplicate inventory. Availability is derived from future slots with no active booking, avoiding duplicated slot/booking status drift.
-- **`bookings`**: UUID, `slot_id` and `service_id` FKs, customer name, normalized E.164 phone, status (`confirmed` initially), full/deposit/remaining halala snapshots, creation timestamp. A partial unique index on `slot_id WHERE status='confirmed'` is the final double-booking guard.
+### الحزم
 
-Add indexes for future slot lookup and service/catalog filtering. Grant anonymous read access only to active public trainer/service fields; expose available slots through a narrowly defined safe RPC/view. Do not grant anonymous booking-table reads or writes. The confirmation RPC returns only the new booking reference and non-sensitive appointment details. Any security-definer function must validate its own inputs, use a fixed `search_path`, and receive only the minimum execute grants.
+- إضافة runtime واحدة: `@supabase/supabase-js` عبر مدير الحزم الحالي.
+- الاستفادة من الموجود: `zod` و`@tanstack/react-start` و`@tanstack/react-query`.
+- لا ORM، ولا مكتبة مصادقة، ولا Supabase Edge Functions، ولا حزم Node أصلية. Supabase CLI غير مطلوب في مسار migrations/type generation الذي تديره Lovable بعد ربط المشروع الخارجي.
 
-## Atomic reservation and validation
+### متغيرات مسار الخادم المقترح
 
-Implement one SQL function, `create_booking`, as the booking write path. Its database transaction will:
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_PROJECT_ID` للتكامل/توليد الأنواع عند طلبه، لا كسر دخول.
 
-1. Validate UUIDs, normalized contact fields, service/slot relationship, active trainer/service, slot duration/mode, and `starts_at > now()`.
-2. Lock the selected slot row with `SELECT ... FOR UPDATE` and re-check that no confirmed booking exists.
-3. Read price and duration from `services`; never trust browser-supplied price, deposit, trainer name, date, or time.
-4. Calculate the existing 25% deposit rule in integer halalas, insert the booking, and return a plain confirmation DTO.
-5. Return a typed `SLOT_UNAVAILABLE` result on lock/uniqueness conflict; never expose raw database errors.
+### متغيرات قد يجهزها الربط الخارجي للمتصفح
 
-The row lock plus partial unique index makes the operation atomic under concurrent requests. A conservative per-phone booking-frequency check can use recent booking rows without another public table; public abuse controls still need monitoring and may later justify CAPTCHA/IP throttling.
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_SUPABASE_PROJECT_ID`
 
-## Server and time-zone design
+ليست مطلوبة لمسار server-only إلا إذا أضيف لاحقاً عميل متصفح أو تخزين صور عام. `SUPABASE_SERVICE_ROLE_KEY` **غير مطلوب للتطبيق** ولا يضاف إلى الواجهة أو الخطة الأساسية. لا تُطلب قيم الآن، ولا توضع مفاتيح في المستودع أو المحادثة؛ تدار لاحقاً عبر إعدادات الأسرار والتكامل.
 
-- Add Zod schemas for slot/service IDs, trimmed name length, and Saudi phone input. Normalize `05XXXXXXXX` to `+9665XXXXXXXX` server-side; retain client validation only for immediate feedback.
-- Add public TanStack `createServerFn` functions for catalog/availability reads and booking creation. They remain public endpoints, so validation and database permissions—not route visibility—are the security boundary. Preserve existing CSRF and middleware arrays in `src/start.ts`.
-- Store all timestamps in UTC. Return slot IDs and ISO timestamps; the browser selects a **slot ID**, never a reconstructed local date/time string.
-- Group and format dates with `Intl.DateTimeFormat(..., { timeZone: "Asia/Riyadh" })`; Saudi Arabia remains UTC+03:00 without daylight-saving changes. Database future checks use database time. This avoids the current Arabic-label parsing and device-time-zone bugs.
-- Use only Worker-compatible, bundled dependencies; the existing Zod and fetch-based Supabase clients are sufficient, so no date/time package is necessary.
+## تصميم قاعدة البيانات
 
-## Files to change after approval
+كل الأموال أعداد صحيحة بالهللات، وكل اللحظات `timestamptz` محفوظة كـ UTC. تضاف قيود المفاتيح والفهارس وGRANTs وRLS في migration واحدة مُراجعة، لا بكتابة ملفات migration يدوياً.
 
-- **Platform-generated:** one booking schema migration; generated `src/integrations/supabase/*` clients and `types.ts`.
-- **New:** `src/lib/booking.schemas.ts`, `src/lib/booking.functions.ts`, and catalog query options/types in `src/lib/booking-catalog.ts`.
-- **Update:** `src/routes/index.tsx` to load catalog data through the route loader/query client; `BookingDialog.tsx` to use a mutation, pending state, typed conflicts, persisted confirmation, and availability invalidation.
-- **Update:** `src/lib/booking.ts`, `data.ts`, `Trainers.tsx`, `Discovery.tsx`, and `SmartFilters.tsx` to consume server catalog/ISO slot data while retaining frontend filtering. Hide ratings/reviews and verification unless genuine source data exists.
-- **Update or temporarily hide:** `Rebooking.tsx`, because the existing previous booking is fictional and there is no customer identity/history yet. Update `InfoDialogs.tsx` privacy/terms copy to describe real storage and the no-payment policy.
-- **Tests:** extend `src/test/booking.test.ts`; add server/schema validation tests, database integration/concurrency tests, and a booking-dialog integration test. Do not place test files under `src/routes`.
+| الجدول | الحقول والقيود الأساسية |
+|---|---|
+| `trainers` | `id uuid PK`، `slug unique`، `name_ar`، `category`، `city_ar`، `image_url`، `is_demo`، `active`، `created_at/updated_at`. لا تتحول التقييمات أو شارات التوثيق الوهمية إلى ادعاءات حقيقية. |
+| `services` | `id uuid PK`، `trainer_id FK`، `name_ar`، `duration_minutes > 0`، `price_halalas >= 0`، `active`، timestamps؛ فهرس على المدرب/النشاط. |
+| `trainer_working_hours` | `id`، `trainer_id FK`، `day_of_week` بين 0 و6، `start_time_local/end_time_local` من نوع `time` بتوقيت الرياض، `mode`، `active`؛ منع التداخل في القالب ومنع فترات عبر منتصف الليل في النسخة الأولى. |
+| `booking_slots` | `id`، `service_id FK`، `starts_at/ends_at timestamptz`، `mode`، `ends_at > starts_at`، و`unique(service_id, starts_at)`؛ فهرس `(service_id, starts_at)`. هذه هي المواعيد الفعلية القابلة للحجز، وليست أوقات العمل وحدها. |
+| `customers` | `id`، `full_name`، `phone_e164`، `created_at`. في النسخة العامة الأولى ينشأ سجل اتصال لكل حجز بلا هوية أو تسجيل دخول؛ لا استعلام عام بالهاتف ولا كشف لوجود عميل. |
+| `bookings` | `id`، `slot_id/service_id/trainer_id/customer_id FKs`، `starts_at/ends_at`، `mode`، `status` (`confirmed`، و`cancelled` للمستقبل)، snapshots للسعر والعربون والمتبقي بالهللات، `created_at`. مفاتيح مركبة تمنع عدم تطابق الموعد والخدمة والمدرب. |
 
-## Phases and acceptance criteria
+توليد المواعيد من ساعات العمل يتم في SQL/بيانات اختبار واضحة في البداية؛ لا واجهة إدارة أو توليد عند فتح الصفحة. النسخة الأولى تفترض حجزاً واحداً لكل موعد؛ سعة الجلسات الجماعية مؤجلة وتحتاج `capacity` ومنطق عدّ مستقل.
 
-### Phase 1 — database core (exact first implementation task)
+## RLS والصلاحيات
 
-**After Cloud approval, create an isolated draft and implement the four-table migration plus `create_booking`, then prove two simultaneous requests for one slot produce exactly one booking and one `SLOT_UNAVAILABLE` response. Do not touch the UI until this passes.**
+- تفعيل RLS على الجداول الستة، مع `GRANT` صريح لكل جدول في الـ migration نفسها.
+- `anon`: `SELECT` فقط على `trainers` و`services` بسياسات `active = true`؛ الحقول عامة وغير حساسة. لا منح مباشر لساعات العمل أو المواعيد أو العملاء أو الحجوزات.
+- `list_available_slots(service_id uuid)`: دالة ضيقة `SECURITY DEFINER` تعيد فقط `id/serviceId/startsAt/endsAt/mode` للمواعيد المستقبلية غير المحجوزة التابعة لخدمة ومدرب نشطين.
+- `create_booking(...)`: مسار الكتابة العام الوحيد. لا `INSERT/SELECT/UPDATE/DELETE` عام على `customers` أو `bookings`.
+- سحب تنفيذ الدوال من `PUBLIC` ثم منح `EXECUTE` فقط للدوار المقصودة وإلى `anon` و`authenticated` عند الحاجة، مع `search_path` ثابت وأسماء جداول مؤهلة وتحقق داخلي كامل.
+- منح `service_role` القياسي يوثق في الـ migration لأعمال الإدارة المستقبلية، لكن التطبيق لا يحمل مفتاحه.
+- لا سياسات قراءة مالك أو مدرب قبل إضافة مصادقة حقيقية. عند إضافتها لاحقاً تكون الأدوار في `user_roles` مستقلة، لا في سجل العميل أو المدرب.
 
-Also verify past/inactive/mismatched slots fail, anonymous users cannot read bookings, and 200 SAR produces 50 SAR deposit and 150 SAR remaining from server data.
+## منع التعارض والتأكيد الذري
 
-### Phase 2 — server API
+دالة SQL واحدة `create_booking(slot_id, customer_name, customer_phone)` تعمل كمعاملة واحدة وتقوم بـ:
 
-Wire validated public server functions and plain DTOs. Verify tampered prices/times are ignored or rejected, raw errors/PII are not logged, CSRF remains active, and repeated/double submissions cannot create duplicate bookings.
+1. إعادة التحقق من UUID وطول الاسم وصيغة `+9665XXXXXXXX`، حتى بعد Zod.
+2. قراءة الموعد والخدمة والمدرب مع `SELECT ... FOR UPDATE` على صف الموعد؛ التحقق من النشاط، المستقبل وفق `now()` الخاص بقاعدة البيانات، المدة، وطريقة الجلسة.
+3. قراءة السعر من `services` فقط؛ حساب العربون 25% والمتبقي بالهللات داخل SQL. أي سعر أو تاريخ أو اسم مدرب قادم من المتصفح يُهمل.
+4. إنشاء العميل ثم الحجز بحالة `confirmed` ولقطات الوقت والمال، وإرجاع مرجع الحجز وتفاصيل الموعد غير الحساسة فقط.
 
-### Phase 3 — replace the demo flow
+حاجزان مستقلان:
 
-Load real catalog/slots, submit only slot ID plus contact details, disable the button while pending, refetch availability after success/conflict, and render confirmation only from the committed response. Preserve Arabic RTL and mobile behavior. Test midnight-boundary Riyadh display, invalid phone/name, stale-slot recovery, and reload persistence.
+- فهرس فريد جزئي على `bookings(slot_id) WHERE status = 'confirmed'`.
+- تفعيل `btree_gist` وإضافة `EXCLUDE USING gist` على `(trainer_id WITH =, appointment_range WITH &&) WHERE (status='confirmed')`، حيث `appointment_range` نطاق `[starts_at, ends_at)`. هذا يمنع أيضاً تداخل خدمتين مختلفتين للمدرب نفسه، لا مجرد تكرار الموعد نفسه.
 
-### Phase 4 — production readiness review
+يعامل انتهاك الفهرس/القيد كـ `SLOT_UNAVAILABLE` عربي آمن، بلا تسريب SQL. عرض التوفر قد يصبح قديماً قبل الضغط، لكن معاملة الإنشاء هي الحكم النهائي. بعد نجاح RPC فقط يحدث commit وتعرض الواجهة تأكيداً محفوظاً في البيئة التجريبية؛ لا حالة `pending_payment` ولا حجز مؤقت بلا انتهاء. لا تضاف حقول دفع، وتبقى العبارة: لم يُحصل عربون إلكتروني والدفع لاحقاً.
 
-Run unit, integration, concurrency, lint, type/build, and end-to-end mobile/desktop checks. Load approved real catalog/inventory, approve privacy/retention and pay-later wording, review Cloud usage, and only then consider publishing. Payments and notifications remain disabled.
+## التوقيت والواجهة
 
-## Main risks and boundaries
+- أوقات العمل المحلية تفسر دائماً بـ `Asia/Riyadh` (UTC+03:00)، والمواعيد الفعلية تخزن UTC.
+- المتصفح يرسل `slotId` فقط؛ يستلم ISO timestamps ويعرضها باستخدام `Intl.DateTimeFormat` الموجود في `riyadh-time.ts`.
+- يختفي `slotHours` وإعادة بناء التاريخ/الوقت من النص العربي في `BookingDialog` من مسار الحجز الحقيقي.
+- أثناء الإرسال يعطل الزر؛ عند التعارض تُبطل استعلامات التوفر وتعرض مواعيد جديدة. شاشة النجاح تستخدم السجل الراجع وحده، وتوضح أنه تأكيد اختبار محفوظ لا موعداً مع شخص حقيقي.
 
-- **Public spam:** unauthenticated booking needs throttling/monitoring; stronger abuse protection may require a later external CAPTCHA decision.
-- **Inventory ownership:** reliable booking requires real future slot inventory; slot-generation/admin tooling is intentionally a later milestone.
-- **Unpaid inventory:** indefinite `pending_payment` holds are unsafe without expiry jobs; this milestone therefore uses explicit confirmed/pay-later behavior or remains non-public.
-- **PII:** real names/phones change privacy obligations; public booking-row access and sensitive logging are prohibited.
-- **Demo content:** existing ratings, verification, rebooking, and trainer identities cannot be represented as genuine production facts.
-- **Scope control:** cancellations, refunds, WhatsApp, and payments each change state and policy; defer them until this booking core passes all acceptance tests.
+## تعارضات البنية الحالية المطلوب معالجتها
+
+- `BookingRepository.saveBooking(input, at)` و`listAvailableSlots(serviceId, at)` يسمحان بتمرير الساعة من المستدعي؛ المهايئ الإنتاجي يجب ألا يثق بها. يفصل ساعة الاختبار في mock عن العقد الإنتاجي، وتستخدم قاعدة البيانات `now()`.
+- أنواع `Trainer` الحالية مبنية على سعر واحد وخدمات نصية و`nextDay/nextTime`؛ تستبدل بـ DTO للخدمات والمواعيد الفعلية، مع إبقاء الفلاتر في الواجهة.
+- التقييمات والمراجعات و`verifiedDemo` ليست مصدراً حقيقياً؛ تخفى من الكتالوج المحفوظ أو تبقى زخرفة تجريبية منفصلة بوضوح.
+- `Rebooking.tsx` يعتمد حجزاً سابقاً وهمياً بلا هوية عميل؛ يخفى في أول milestone ولا يستبدل ببحث عام برقم الهاتف.
+- نصوص `InfoDialogs.tsx` تقول حالياً إن nothing يُرسل أو يُحفظ؛ يجب تحديثها قبل قبول أي مدخل محفوظ، مع إبقاء دخول المدربين معطلاً.
+- التقويم المحلي الحالي تجريبي وغير مربوط بمنطقة زمنية صريحة؛ لا يتحول إلى ملف موعد مؤكد إلا من ISO الراجع بعد الحفظ.
+
+## الملفات التي ستتغير لاحقاً
+
+- **تديرها المنصة:** migration خارجية واحدة وأنواع/عملاء `src/integrations/supabase/*` المتولدة بعد الربط؛ لا تحرر يدوياً.
+- **جديدة:** `src/lib/booking.functions.ts`، `src/lib/booking-catalog.ts`، و`src/lib/booking-repository.supabase.server.ts` مع DTO mapping ومعالجة أخطاء.
+- **تعديل:** عقود repository والتحقق، `BookingDialog.tsx`، `src/routes/index.tsx` لاستخدام loader + `ensureQueryData/useSuspenseQuery`، ومكونات `Trainers/Discovery/SmartFilters/data/booking.ts` لاستهلاك الكتالوج والمواعيد.
+- **تعديل أو إخفاء:** `Rebooking.tsx` و`InfoDialogs.tsx` ونصوص التأكيد والتقويم.
+- **اختبارات:** إبقاء اختبارات المرحلة 0، وإضافة اختبارات server functions وRLS/integration/concurrency وواجهة الحجز خارج `src/routes`.
+- **توثيق:** تحديث `docs/booking-phase-0.md` و`roadmap.md` بعد التنفيذ الفعلي فقط.
+
+## مراحل التنفيذ ومعايير القبول
+
+### 1 — موافقة الربط والمخطط
+
+بعد موافقة منفصلة، يربط المالك مشروع الاختبار الخارجي، ثم تراجع SQL وتوافق عليه قبل تطبيقه. القبول: الجداول والقيود والفهارس وGRANT/RLS والدوال موجودة، وبيانات الاختبار موسومة بوضوح؛ لا Cloud ولا service key في التطبيق.
+
+### 2 — إثبات قاعدة البيانات قبل تبديل الواجهة
+
+- طلبان متزامنان للموعد نفسه: نجاح واحد و`SLOT_UNAVAILABLE` واحد وصف مؤكد واحد، يتحقق منه المالك باستعلام مقيد لا بصلاحية عامة.
+- موعدان مختلفان متداخلان للمدرب نفسه: لا يسمح القيد إلا بحجز غير متداخل.
+- رفض الماضي، الخدمة/المدرب غير النشط، UUID غير الصحيح، وعدم تطابق العلاقات.
+- 200 ر.س تنتج snapshots قدرها 20000/5000/15000 هللة من السعر المخزن.
+- `anon` لا يستطيع قراءة أو كتابة العملاء والحجوزات مباشرة، ولا يستطيع سرد المواعيد المحجوزة أو غير النشطة.
+
+### 3 — دوال الخادم ثم الواجهة
+
+القبول: Zod وSQL يرفضان العبث، CSRF الحالي باقٍ، لا PII أو SQL خام في السجلات، والنجاح لا يظهر إلا مع `persisted=true` وسجل `confirmed` راجع. يختفي الموعد بعد نجاح/تعارض، ويعمل الحجز على الجوال وسطح المكتب وعند حدود منتصف الليل بتوقيت الرياض.
+
+### 4 — مراجعة النسخة التجريبية
+
+تشغيل الوحدات والتكامل والتزامن وlint/type/build وفحص المتصفح. مراجعة استهلاك Supabase Free، وسياسة الخصوصية والاحتفاظ وحذف بيانات الاختبار، ونسخ/تصدير البيانات. النشر وأي انتقال لبيانات حقيقية قرار منفصل؛ الدفع والرسائل والإلغاء والمصادقة مؤجلة.
+
+## إجراءات يدوية لاحقة على صاحب المشروع
+
+1. إنشاء مشروع Supabase Free مستقل ومخصص للاختبار من لوحة Supabase، واختيار المنطقة والاحتفاظ بكلمة مرور قاعدة البيانات لديه.
+2. بصفته مالك/مدير workspace: ربط المنظمة من **Connectors → Supabase → Connect Supabase**، أو من **Settings → General → External Supabase → Add Organization**، ثم اختيار المشروع من **External Supabase → Connect**.
+3. عدم مشاركة مشروع Supabase نفسه مع تطبيقات Lovable أخرى لتجنب تعارض الإعدادات والأسرار.
+4. مراجعة migration المعروضة في Lovable والموافقة عليها؛ لا يلزم نسخها إلى SQL Editor في المسار الذي تديره Lovable.
+5. إدخال أي مفاتيح لاحقاً في المواضع الرسمية فقط، وعدم إرسالها في المحادثة. لا تطلب الخطة مفتاح service role.
+6. مراجعة حدود Free والاستخدام والنسخ الاحتياطي، واعتماد نص الخصوصية ومدة الاحتفاظ قبل إدخال بيانات حقيقية.
+
+## المخاطر والحدود
+
+- الحجز العام قابل للإساءة؛ أول نسخة تحتاج حد معدل محافظاً ومراقبة، وقد يلزم لاحقاً CAPTCHA أو حد IP خارج نطاق قاعدة البيانات.
+- Free مناسب للاختبار لا ضماناً لتوفر إنتاجي؛ لا ترقية تلقائية ولا وعد بتكلفة صفرية عند تجاوز الحدود.
+- صيانة المواعيد اليدوية كافية للاختبار فقط؛ إدارة المدربين وتوليد المخزون مرحلة لاحقة.
+- أمان `SECURITY DEFINER` يعتمد على أقل الصلاحيات و`search_path` الثابت واختبارات انتحال المدخلات.
+- لا تستخدم بيانات العملاء الحقيقية في القاعدة التجريبية، ولا تعرض التأكيد المحفوظ كالتزام من مدرب وهمي.
+
+## أول مهمة تنفيذية دقيقة — بعد موافقة منفصلة فقط
+
+**بعد أن يربط المالك مشروع Supabase Free الخارجي، تجهيز migration واحدة للمراجعة تتضمن الجداول الستة وGRANTs وRLS ودالتي القراءة/الحجز وقيدي منع التكرار والتداخل، ثم تشغيل اختبارات RLS والتزامن على بيانات اختبارية. لا يبدأ تعديل الواجهة قبل نجاح اختبار طلبين متزامنين وإثبات وجود حجز مؤكد واحد فقط.**
