@@ -1,23 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/miad/Navbar";
 import { Hero } from "@/components/miad/Hero";
 import { Categories } from "@/components/miad/Categories";
-import { Trainers } from "@/components/miad/Trainers";
-import { BookingDialog, type BookingRequest } from "@/components/miad/BookingDialog";
+import { ExternalTrainers } from "@/components/miad/ExternalTrainers";
 import { HowItWorks } from "@/components/miad/HowItWorks";
 import { Footer, type LegalPage } from "@/components/miad/Footer";
-import { pastBooking, trainers, type Trainer } from "@/components/miad/data";
 import { Discovery } from "@/components/miad/Discovery";
-import { Rebooking } from "@/components/miad/Rebooking";
 import { Trust } from "@/components/miad/Trust";
 import { InfoDialog, type InfoPage } from "@/components/miad/InfoDialogs";
-import { applyFilters, emptyFilters, type Filters } from "@/lib/booking";
+import { emptyFilters, type Filters } from "@/lib/booking";
+import { getExternalCatalog } from "@/lib/external-catalog.functions";
+
+const catalogOptions = queryOptions({ queryKey: ["external-catalog"], queryFn: () => getExternalCatalog() });
 
 const title = "مَوْعِدي | MAWIDI — موعدك المناسب مع الشخص المناسب";
-const description = "منصة مَوْعِدي لحجز الجلسات الفردية والجماعية مع نخبة المدربين في السعودية والخليج، مع تجربة حجز تجريبية واضحة.";
+const description = "اكتشف المدربين والخدمات المتاحة في مَوْعِدي، وقارن أسعار الجلسات ومددها في السعودية والخليج.";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogOptions),
   head: () => ({
     meta: [
       { title },
@@ -32,13 +34,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { data: catalog } = useSuspenseQuery(catalogOptions);
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [booking, setBooking] = useState<BookingRequest | null>(null);
   const [info, setInfo] = useState<InfoPage | null>(null);
   const update = (patch: Partial<Filters>) => setFilters((current) => ({ ...current, ...patch }));
-  const list = useMemo(() => applyFilters(trainers, filters), [filters]);
-  const openBooking = (trainer: Trainer, quickSlot = false) => setBooking(quickSlot ? { trainer, quickSlot: true } : { trainer });
-  const rebook = (trainer: Trainer) => setBooking({ trainer, service: pastBooking.service });
   const openLegal = (page: LegalPage) => setInfo(page);
 
   return (
@@ -48,13 +47,11 @@ function Index() {
         <Hero filters={filters} onChange={update} />
         <Discovery onPick={setFilters} />
         <Categories active={filters.category} onSelect={(category) => update({ category })} />
-        <Trainers list={list} filters={filters} onChange={update} onBook={openBooking} onReset={() => setFilters(emptyFilters)} />
-        <Rebooking onRebook={rebook} />
+        <ExternalTrainers catalog={catalog} filters={filters} onChange={update} onReset={() => setFilters(emptyFilters)} />
         <HowItWorks />
         <Trust />
       </main>
       <Footer onLegal={openLegal} />
-      <BookingDialog request={booking} onClose={() => setBooking(null)} />
       <InfoDialog page={info} onClose={() => setInfo(null)} />
     </div>
   );

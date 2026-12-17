@@ -2,6 +2,11 @@
 
 ## Current: external Supabase test connection
 
+- [x] Connect public trainer/service reads directly to the owner-provided external project without Lovable Cloud
+- [x] Receive the owner's table definitions and JSON RPC result contract
+- [ ] Map availability and RPC response using the supplied definitions
+- [ ] Enable persisted booking confirmation and verify atomic conflicts end-to-end (requires verified RPC contract and visible test catalog rows)
+
 - [x] Validate the provided mawidi-test URL and publishable key without enabling Lovable Cloud
 - [x] Verify the authentication health endpoint and Data API reachability without exposing connection values
 - [ ] Connect mawidi-test in Lovable Settings → General → External Supabase so managed environment variables are provisioned (owner-only dashboard action)

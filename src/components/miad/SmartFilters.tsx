@@ -7,6 +7,8 @@ type Props = {
   resultCount: number;
   onChange: (patch: Partial<Filters>) => void;
   onReset: () => void;
+  citiesList?: string[];
+  live?: boolean;
 };
 
 function categoryValue(value: string): CategoryId | null {
@@ -21,7 +23,7 @@ function numberValue(value: string): number | null {
   return value ? Number(value) : null;
 }
 
-export function SmartFilters({ filters, resultCount, onChange, onReset }: Props) {
+export function SmartFilters({ filters, resultCount, onChange, onReset, citiesList = cities, live = false }: Props) {
   return (
     <div className="mt-8 rounded-2xl border border-border bg-surface p-4 md:p-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -33,7 +35,7 @@ export function SmartFilters({ filters, resultCount, onChange, onReset }: Props)
           <span className="mb-1.5 block text-xs text-muted-foreground">المدينة</span>
           <select value={filters.city} onChange={(e) => onChange({ city: e.target.value })} className="field bg-background px-3 text-sm">
             <option value="">كل المدن</option>
-            {cities.map((city) => <option key={city}>{city}</option>)}
+            {citiesList.map((city) => <option key={city}>{city}</option>)}
           </select>
         </label>
         <label className="min-w-0">
@@ -63,8 +65,8 @@ export function SmartFilters({ filters, resultCount, onChange, onReset }: Props)
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <button type="button" aria-pressed={filters.soonest} onClick={() => onChange({ soonest: !filters.soonest })} className="chip">الأقرب موعداً</button>
-        <button type="button" aria-pressed={filters.verifiedOnly} onClick={() => onChange({ verifiedOnly: !filters.verifiedOnly })} className="chip">شارة التوثيق التجريبية</button>
+        {!live && <button type="button" aria-pressed={filters.soonest} onClick={() => onChange({ soonest: !filters.soonest })} className="chip">الأقرب موعداً</button>}
+        {!live && <button type="button" aria-pressed={filters.verifiedOnly} onClick={() => onChange({ verifiedOnly: !filters.verifiedOnly })} className="chip">شارة التوثيق التجريبية</button>}
         {isFiltered(filters) && <button type="button" onClick={onReset} className="mr-auto inline-flex min-h-10 items-center gap-1.5 px-2 text-sm text-muted-foreground hover:text-primary"><RotateCcw className="size-4" />مسح الفلاتر</button>}
       </div>
     </div>

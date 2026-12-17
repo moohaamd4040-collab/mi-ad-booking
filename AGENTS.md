@@ -31,6 +31,8 @@ use the editor.
 
 ## Architecture
 
+- External catalog reads use a public-key server function and explicit public projections; never fall back to fictional profiles or read customers/bookings when catalog access fails.
+
 - Keep booking contracts, validation, and repository implementations in framework-independent `src/lib` modules; UI code depends on repository result contracts rather than mock storage. This lets the phase 0 mock be replaced by an atomic database adapter without rewriting the dialog.
 
 ## Linting
