@@ -1,6 +1,12 @@
 # MAWIDI roadmap
 
-## Current: Phase 0, local-only
+## Current: external Supabase test connection
+
+- [x] Validate the provided mawidi-test URL and publishable key without enabling Lovable Cloud
+- [x] Verify the authentication health endpoint and Data API reachability without exposing connection values
+- [ ] Connect mawidi-test in Lovable Settings → General → External Supabase so managed environment variables are provisioned (owner-only dashboard action)
+
+## Completed: Phase 0, local-only
 
 - [x] Inspect the current frontend and confirm no backend integration is connected
 - [x] Add framework-independent booking, trainer, service, and slot contracts
@@ -11,6 +17,6 @@
 
 ## Deferred by the approved scope
 
-- Lovable Cloud/Supabase provisioning, migrations, and real booking persistence
+- Lovable Cloud provisioning remains disabled; external Supabase migrations and real booking persistence wait for the owner-managed connection
 - Production atomic transaction, RLS policies, and public server endpoints
 - Confirmed booking UI, real customer storage, payments, notifications, and publishing
